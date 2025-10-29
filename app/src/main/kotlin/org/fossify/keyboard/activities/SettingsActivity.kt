@@ -70,6 +70,7 @@ class SettingsActivity : SimpleActivity() {
         setupKeyboardHeightMultiplier()
         setupShowClipboardContent()
         setupSentencesCapitalization()
+        setupShowToolsBar()
         setupShowNumbersRow()
         setupVoiceInputMethod()
 
@@ -252,6 +253,16 @@ class SettingsActivity : SimpleActivity() {
             settingsStartSentencesCapitalizedHolder.setOnClickListener {
                 settingsStartSentencesCapitalized.toggle()
                 config.enableSentencesCapitalization = settingsStartSentencesCapitalized.isChecked
+            }
+        }
+    }
+
+    private fun setupShowToolsBar() {
+        binding.apply {
+            settingsShowToolsBar.isChecked = config.showToolsBar
+            settingsShowToolsBarHolder.setOnClickListener {
+                settingsShowToolsBar.toggle()
+                config.showToolsBar = settingsShowToolsBar.isChecked
             }
         }
     }

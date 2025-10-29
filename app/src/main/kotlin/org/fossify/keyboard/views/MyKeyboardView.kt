@@ -9,12 +9,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.*
 import android.graphics.Paint.Align
-import android.graphics.drawable.*
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.os.Message
-import android.os.SystemClock
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
+import android.os.*
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.*
@@ -28,7 +27,9 @@ import android.widget.inline.InlineContentView
 import androidx.annotation.RequiresApi
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
-import androidx.core.view.*
+import androidx.core.view.ViewCompat
+import androidx.core.view.children
+import androidx.core.view.updateMarginsRelative
 import androidx.emoji2.text.EmojiCompat
 import androidx.emoji2.text.EmojiCompat.EMOJI_SUPPORTED
 import androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup
@@ -60,7 +61,8 @@ import org.fossify.keyboard.interfaces.RefreshClipsListener
 import org.fossify.keyboard.models.Clip
 import org.fossify.keyboard.models.ClipsSectionLabel
 import org.fossify.keyboard.models.ListItem
-import java.util.*
+import java.util.Arrays
+import java.util.Locale
 
 @SuppressLint("UseCompatLoadingForDrawables", "ClickableViewAccessibility")
 class MyKeyboardView @JvmOverloads constructor(
@@ -176,6 +178,9 @@ class MyKeyboardView @JvmOverloads constructor(
     private var mCanvas: Canvas? = null
 
     private var mHandler: Handler? = null
+
+    private val clipboardManager get() = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    private var clipboardListener: ClipboardManager.OnPrimaryClipChangedListener? = null
 
     companion object {
         private const val NOT_A_KEY = -1
@@ -295,7 +300,7 @@ class MyKeyboardView @JvmOverloads constructor(
         invalidateAllKeys()
         computeProximityThreshold(keyboard)
         mMiniKeyboardCache.clear()
-        mToolbarHolder?.beInvisibleIf(context.isDeviceLocked)
+        setToolbarVisibility()
 
         accessHelper = AccessHelper(this, mKeyboard?.mKeys.orEmpty())
         ViewCompat.setAccessibilityDelegate(this, accessHelper)
@@ -363,16 +368,6 @@ class MyKeyboardView @JvmOverloads constructor(
                     binding.suggestionsHolder.removeOnLayoutChangeListener(this)
                 }
             })
-        }
-
-        val clipboardManager =
-            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-        clipboardManager.addPrimaryClipChangedListener {
-            val clipboardContent = clipboardManager.primaryClip?.getItemAt(0)?.text?.trim()
-            if (clipboardContent?.isNotEmpty() == true) {
-                handleClipboard()
-            }
-            setupStoredClips()
         }
 
         binding.apply {
@@ -461,7 +456,7 @@ class MyKeyboardView @JvmOverloads constructor(
             voiceInputButton.applyColorFilter(mTextColor)
             voiceInputButton.beGoneIf(mVoiceInputMethod.isEmpty())
 
-            mToolbarHolder?.beInvisibleIf(context.isDeviceLocked)
+            setToolbarVisibility()
 
             topClipboardDivider.beGoneIf(wasDarkened)
             topClipboardDivider.background = ColorDrawable(mStrokeColor)
@@ -487,6 +482,36 @@ class MyKeyboardView @JvmOverloads constructor(
             cachedVNTelexData.clear()
         }
         setupStoredClips()
+    }
+
+    private fun setToolbarVisibility() {
+        if (context.config.showToolsBar) {
+            if(clipboardListener == null) {
+                setNewClipboardManager()
+            }
+            mToolbarHolder?.beInvisibleIf(context.isDeviceLocked)
+        } else {
+            if(clipboardListener != null) {
+                removeClipboardManager()
+            }
+            mToolbarHolder?.beGone()
+        }
+    }
+
+    private fun setNewClipboardManager() {
+        clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
+            val clipboardContent = clipboardManager.primaryClip?.getItemAt(0)?.text?.trim()
+            if (clipboardContent?.isNotEmpty() == true) {
+                handleClipboard()
+            }
+            setupStoredClips()
+        }
+        clipboardManager.addPrimaryClipChangedListener(clipboardListener)
+    }
+
+    private fun removeClipboardManager() {
+        clipboardManager.removePrimaryClipChangedListener(clipboardListener)
+        clipboardListener = null
     }
 
     fun vibrateIfNeeded() {

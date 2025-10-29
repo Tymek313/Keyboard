@@ -241,6 +241,21 @@
             </RelativeLayout>
 
             <RelativeLayout
+                android:id="@+id/settings_show_tools_bar_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyMaterialSwitch
+                    android:id="@+id/settings_show_tools_bar"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/show_tools_bar" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/settings_keyboard_height_multiplier_holder"
                 style="@style/SettingsHolderTextViewStyle"
                 android:layout_width="match_parent"
